@@ -1,0 +1,216 @@
+.covered-dialog {
+  display: none;
+}
+.note-dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 90px #150d3b55;
+}
+.note-dialog.wide {
+  width: min(100%, 850px);
+}
+.note-dialog > .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 15px;
+  margin: 0;
+  background: var(--panel);
+}
+.note-dialog > .dialog-head h2 {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.note-editor {
+  padding: 13px clamp(12px, 4vw, 30px) 12px;
+}
+.editor-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  color: var(--soft-ink);
+}
+.editor-meta label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  min-width: 0;
+}
+.editor-meta select {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--soft-ink);
+  font-size: 12px;
+  padding: 6px;
+  max-width: 145px;
+}
+.editor-mark {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 7px;
+}
+.editor-focus {
+  margin-left: auto;
+}
+.editor-focus[aria-pressed='true'] {
+  background: var(--soft);
+}
+.writing-sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 14px clamp(10px, 3vw, 22px) 10px;
+  min-width: 0;
+}
+.note-dialog input.editor-title {
+  width: 100%;
+  padding: 5px 1px 9px;
+  border: 0;
+  background: transparent;
+  font:
+    800 clamp(26px, 4.2vw, 44px)/1.15 'Manrope Variable',
+    sans-serif;
+  letter-spacing: -0.055em;
+}
+.note-dialog .editor-body {
+  width: 100%;
+  display: block;
+  min-height: min(31vh, 245px);
+  padding: 12px 1px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.note-dialog .editor-body:not([data-layout='PLAIN']) {
+  min-height: 75px;
+}
+.editor-title:focus-visible,
+.editor-body:focus-visible {
+  outline: 2px solid var(--quick-border);
+}
+.note-dialog .editor-body:disabled,
+.note-dialog .editor-title:disabled {
+  opacity: 1;
+  color: var(--ink);
+}
+.editor-footer,
+.editor-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.editor-footer {
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.editor-tools {
+  margin: 0 clamp(12px, 4vw, 30px) 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.editor-tools .button {
+  font-size: 12px;
+  padding: 5px 8px;
+  min-height: 30px;
+}
+.note-dialog > .subpanel {
+  margin: 0 clamp(12px, 4vw, 30px) 12px;
+}
+.editor-status {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #47856d;
+}
+.status-dot.pending {
+  background: #d8973b;
+}
+.layout-row {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px;
+}
+.layout-row input:not([type='checkbox']),
+.layout-row select {
+  border-color: transparent;
+  font-size: 13px;
+  padding: 6px 4px;
+}
+.layout-row input[data-row-title] {
+  font-weight: 680;
+}
+.layout-row:has(input[type='checkbox']:first-child:checked)
+  input[data-row-title] {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.week-grid > div {
+  background: var(--blue);
+}
+.chart {
+  background: var(--mint);
+}
+.must-buy {
+  background: var(--yellow);
+}
+@media (max-width: 580px) {
+  .editor-meta label {
+    gap: 3px;
+  }
+  .editor-meta select {
+    max-width: 107px;
+  }
+  .editor-mark {
+    display: none;
+  }
+  .note-dialog .editor-body {
+    min-height: 31vh;
+  }
+  .writing-sheet {
+    padding-top: 8px;
+  }
+  .layout-row {
+    flex-wrap: wrap;
+  }
+  .layout-row input[data-row-title] {
+    min-width: 77px;
+  }
+}
+
+.editor-more summary {
+  cursor: pointer;
+  list-style: none;
+}
+.editor-more summary::-webkit-details-marker {
+  display: none;
+}
+.editor-more[open] {
+  flex-basis: 100%;
+}
+.editor-more-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 6px;
+  background: var(--surface);
+  border-radius: 8px;
+}

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+**/target/
+backend/src/main/resources/static/
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
+*.log
+.DS_Store
+.idea/
+.vscode/
