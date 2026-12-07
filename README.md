@@ -1,95 +1,135 @@
-# Papertrail | E-Notes
+# Papertrail
 
-Papertrail is a Java 21 and React workspace for capturing ideas, organizing notes, and keeping track of tasks. **Quick Note** sits at the top of Home. Type a thought and press **Save note** or **Ctrl/⌘ + Enter**. Pick a category while saving or leave it in Inbox and organize it later.
+A full-stack notes and tasks workspace for capturing ideas quickly, organizing them into notebooks, and turning a brainstorm into something you can use.
 
-![Papertrail Home showing Quick Note, pinned notes, recent captures, and Inbox review](docs/home.png)
+**[Open the live app](https://papertrail-enotes.onrender.com)** · **[See how it works](#try-papertrail)** · **[Explore the architecture](#architecture)** · **[Run locally](#run-locally)**
 
-[Sign-in](docs/signin.png) · [Register](docs/register.png) · [Notebook board](docs/board.png) · [Brainstorm](docs/brainstorm.png)
+![Papertrail dashboard with Quick Note, notebooks, and Daily Quest](docs/home.png)
 
-## What you can do
+The live demo runs on Render’s free tier and may take a moment to wake up. You can browse the screenshots while it loads.
 
-| Feature | How it works |
+[Sign in](docs/signin.png) · [Note editor](docs/editor.png) · [Notebook board](docs/board.png) · [Brainstorm canvas](docs/brainstorm.png)
+
+## Try Papertrail
+
+1. **Capture an idea.** Create an account, verify your email, and sign in. Write a Quick Note on Home and save it without entering a title or choosing a notebook. It appears in Inbox.
+2. **Give it a home.** Move the note into a color-coded notebook, pin it, or find it later through search.
+3. **Turn a sketch into a note.** Open Brainstorm, add two boxes, connect them, and draw a doodle. Choose **Turn into note** to edit the ideas and connections as text, or **Export PNG** to save the full canvas.
+
+## Features
+
+| Area | What you can do |
 | --- | --- |
-| Quick capture | Save with just the note text. Recent captures remain visible on Home. Inbox groups uncategorized quick notes. |
-| Inbox review | Quick notes that stay untouched in Inbox for 30 days appear on Home for review. **Keep** postpones the review. You control moving, archiving, and deleting. |
-| Categories | Create color-coded categories. Search by text, category, or list item. Pin, favorite, duplicate, archive, and restore notes. |
-| Brainstorm | Add boxes, connect ideas, and draw freehand. Turn ideas and connections into an editable note, or export the full board as a PNG. |
-| Notebook boards | Open a category’s board, move the same notes around, check off list items, drop an image, or link another notebook. Positions and links are saved per notebook. |
-| Layouts | Choose plain note, checklist, shopping list, weekly timetable, or a simple analytics chart. |
-| Similar lists | Get suggestions from matching titles or common items. Review a merge before saving it, then use History to see earlier content. |
-| Private notes | Set a six-to-eight-digit PIN for notes and categories. Unlocks last five minutes. The server hides protected content and checks file access. |
-| Shared notes | Invite a registered email address as a viewer or editor. The invite appears under **Shared with me**. The owner can revoke access. |
-| Tasks | Set a priority, due date, and status. Link a task to a note. Home surfaces incomplete tasks that are due today or overdue. |
-| Files and exports | Attach a PNG, JPEG, or PDF. Export an accessible active note or all accessible active notes as Excel, download as PDF, or print to PDF. |
-| Appearance | Use a light theme, dark theme, or follow your system. |
+| Quick capture | Save untitled notes from Home. Review untouched Inbox notes after 30 days and choose to keep, move, archive, or trash them. |
+| Notebooks | Organize notes in color-coded folders. Open a notebook’s board to arrange notes, add screenshots, and link related notebooks. |
+| Note layouts | Write a plain note or use a checklist, shopping list, timetable, or analytics layout. |
+| Note organization | Search, pin, favorite, copy, archive, or trash notes. Review similar lists before merging and recover earlier content from History. |
+| Tasks | Set priorities, statuses, and due dates. Daily Quest shows tasks due today. Upcoming tasks groups everything outside today’s list. |
+| Privacy and sharing | Protect notes or notebooks with a PIN. Invite another account with view or edit access. |
+| Attachments and exports | Attach PDFs or images. Export a single note or a collection to Excel or PDF, or use the print view. |
+| Brainstorm | Create boxes, connect ideas, and draw freehand. Turn ideas and connections into an editable note or export the visual board as a PNG. |
+| Workspace | Switch between light and dark modes and use the searchable Help guide for feature instructions. |
 
-## Run locally
+## Engineering decisions
 
-The quickest setup needs **Docker with Docker Compose**. On Windows or macOS, Docker Desktop is one way to install both for personal use. On Linux, Docker Engine and the Compose plugin also work.
+### Preventing stale edits
 
-```bash
-docker compose up --build
-```
+Notes carry a version number. The backend checks it on update and rejects a stale save with a conflict response. This prevents an older tab from silently overwriting newer work.
 
-Open **http://localhost:3000**, choose **Create an account**, and open your verification email in Mailpit at **http://localhost:8025**. Sign in after verifying your address. Run `docker compose down` to stop the services. Your data stays in the Compose volume.
+### Enforcing access on the server
 
-To work on each side separately, start the database and mail catcher with `docker compose up -d db mail`. Then start the backend and frontend in two terminals from the project root.
+The Java API checks access when reading or changing a note and when downloading an attachment or updating a linked task. Sharing permissions are tied to an account and allow either viewing or editing. The app uses server-managed sessions, CSRF protection for write requests, and BCrypt for passwords and PINs.
 
-```bash
-# Terminal 1
-cd backend
-SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=1025 EMAIL_FROM=papertrail@example.test \
-PUBLIC_URL=http://localhost:5173 ./mvnw spring-boot:run
-```
+### Keeping quick capture simple
 
-```bash
-# Terminal 2
-cd frontend
-npm ci
-npm run dev
-```
+Quick Note asks for the thought itself. Notes without a destination go to Inbox, where the user can sort them later. The review reminder surfaces old captures and leaves the final decision to the user.
 
-Open **http://localhost:5173** for development. Use **JDK 21** and **Node.js 22**. On Windows, use `mvnw.cmd` and set the same environment variables in PowerShell, or use Compose for the one-command setup.
+### Shipping the app as one service
 
-## Design and architecture
+The production Docker build compiles the React frontend and serves it from Spring Boot alongside the REST API. One Render service serves the website and API from the same origin, which simplifies deployment and session handling.
 
-React is responsible for the interface. Spring Boot owns access rules and exposes the API. PostgreSQL stores accounts, categories, notes, revisions, shares, attachments, and tasks. Flyway creates the schema on startup. Notebook boards use existing notes and attachment permissions. Board positions and notebook links are stored separately from note content. The hosted build serves the React app and API from one address.
+## Architecture
 
 ```mermaid
 flowchart LR
-  B[React workspace] -->|HTTPS and session cookie| A[Spring Boot API]
-  A -->|JDBC| P[(PostgreSQL)]
-  A -->|Verification and password recovery| E[Mailpit locally or Brevo online]
+    Browser["Browser"] --> Render["Render<br/>React UI + Spring Boot REST API"]
+    Render --> Neon["Neon PostgreSQL<br/>Accounts, notes, tasks, boards, attachments"]
+    Render --> Brevo["Brevo<br/>Verification and password reset email"]
 ```
 
-Authentication uses server-managed sessions and CSRF protection. Passwords and PINs are hashed with BCrypt. Each note update carries a version number, so a late save cannot silently replace a newer edit. Access checks apply to notes and their attachments. When uploads are allowed, PDF, PNG and JPEG attachments are capped at 2 MB per file and 10 MB per account (including board screenshots and attachments in Trash). Papertrail checks the quota while holding the account lock, lists attachment metadata separately, and fetches each file only when requested. The live host can impose a smaller request limit or run out of database storage before an account reaches its quota. Larger files would require a separate object-storage design and a deployment-specific load test.
+| Layer | Tools |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Lucide, Framer Motion |
+| Backend | Java 21, Spring Boot, Spring Security, Spring JDBC |
+| Database | PostgreSQL, Flyway migrations |
+| Testing | Node test runner, JUnit, Spring MockMvc, Playwright |
+| Deployment | Docker, GitHub Actions, Render, Neon, Brevo |
+| Local email testing | Mailpit |
 
-This is a fresh implementation of the audited E-Notes project. It uses JDBC and PostgreSQL in place of the starter’s JPA/MySQL setup. The original database and uploaded samples are separate from this project.
+## Project structure
 
-The December 7, 2026 dependency check used npm audit and OSV on the Java runtime JARs. The remaining Spring Framework advisories cover [SSE fragment rendering](https://github.com/advisories/GHSA-j9f9-w8pj-32f8), [XSLT views](https://github.com/advisories/GHSA-pc63-qcmh-9cmg), and [HTML escaping through EscapedErrors](https://github.com/advisories/GHSA-549f-4rpc-3rw9). The current app uses JSON APIs and a React frontend and does not use those Spring features. The public fixes are on Spring Framework 7, so clearing the scanner findings requires a Spring Boot major-version upgrade.
+```text
+papertrail/
+├── backend/              # Java REST API, access rules, migrations, and tests
+├── frontend/             # React workspace, note editor, and browser tests
+├── docs/                 # Screenshots and deployment guide
+├── .github/workflows/    # GitHub Actions checks
+├── Dockerfile            # Builds and packages the production app
+└── compose.yaml          # Local app, PostgreSQL, and Mailpit
+```
+
+## Run locally
+
+### Requirements
+
+- Docker with Docker Compose
+- Git
+
+```bash
+git clone https://github.com/Ruaanaazz/papertrail-enotes.git
+cd papertrail-enotes
+docker compose up --build
+```
+
+1. Open **[Papertrail at localhost:3000](http://localhost:3000)**.
+2. Choose **Create an account**.
+3. Open **[Mailpit at localhost:8025](http://localhost:8025)** and find the verification email.
+4. Open the verification link and sign in to Papertrail.
+
+To stop the local services, run `docker compose down`. Your local database is stored in a Docker volume.
 
 ## Tests
 
-```bash
-cd backend
-./mvnw test
-```
+- **Frontend unit tests** cover note organization and list merging rules.
+- **Backend integration tests** cover access restrictions, PIN locks, sharing, attachments and quotas, note history, and update conflicts.
+- **Browser tests** exercise sign-in boundaries, quick capture, notebook organization, task updates, Brainstorm, exports, and mobile dark mode.
 
-The backend tests default to an embedded database. For PostgreSQL, set `TEST_DATABASE_URL`, `TEST_DATABASE_USER`, and `TEST_DATABASE_PASSWORD` for a disposable database. The GitHub Actions workflow uses PostgreSQL.
+Run frontend unit tests from `frontend/`:
 
 ```bash
-cd frontend
 npm ci
 npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
 ```
 
-The Playwright tests expect the app at `http://127.0.0.1:3000` with local Mailpit email enabled. Use `PLAYWRIGHT_BASE_URL` and `MAILPIT_URL` for a different local test setup. They exercise registration, private access, and signed-in workspaces.
+Run the backend tests from `backend/` with Java 21 and Maven:
 
-## Deploy and publish
+```bash
+mvn test
+```
 
-Follow [GitHub and deployment](docs/DEPLOYMENT.md) to upload the source and set up Render Free with Neon Free. Setup uses the included Dockerfile and provider URLs. Verification and password reset need a configured sender.
+See the [GitHub Actions runs](https://github.com/Ruaanaazz/papertrail-enotes/actions) for the repository’s latest CI results.
 
-This release covers private notes and account-based sharing. It uses in-app invitations and due reminders. Google sign-in, invite email delivery, background reminders, and live co-editing are future work. A free hosted service can sleep or restart, which can delay the first request and end a session.
+## Deployment
+
+The [live app](https://papertrail-enotes.onrender.com) runs in a Docker container on Render. Neon hosts PostgreSQL, and Brevo sends account verification and password reset emails.
+
+The [deployment guide](docs/DEPLOYMENT.md) covers connecting GitHub, creating the database, configuring environment variables, and testing the live app. Production credentials belong in the hosting provider’s environment settings.
+
+### Portfolio deployment limits
+
+- A free Render instance can sleep during inactivity, so the first request may be slower.
+- The public workspace requires email verification. This README’s screenshots show the interface before sign-up.
+
+## Author
+
+Built by **[ruaanaaz](https://github.com/Ruaanaazz)**.
